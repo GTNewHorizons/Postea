@@ -1,5 +1,8 @@
 package com.gtnewhorizons.postea.api;
 
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+
 import net.minecraft.nbt.NBTTagCompound;
 
 import com.gtnewhorizons.postea.utility.IDRegistry;
@@ -23,7 +26,7 @@ public abstract class CustomDataReplacementManager {
     ///
     /// A failing transformer throws [net.minecraft.util.ReportedException] and leaves `root` as read, without stamps
     /// added. A call before the world's info and saved id map have loaded throws [IllegalStateException].
-    public static void transform(String storageId, NBTTagCompound root) {
+    public static void transform(@Nonnull String storageId, @Nonnull NBTTagCompound root) {
         if (!serverRunning()) return;
         if (!IDRegistry.isMappingApplied()) {
             throw new IllegalStateException(
@@ -46,14 +49,14 @@ public abstract class CustomDataReplacementManager {
     }
 
     /// Same as [#stamp(NBTTagCompound, NBTTagCompound)] with a null `carried`.
-    public static void stamp(NBTTagCompound root) {
+    public static void stamp(@Nonnull NBTTagCompound root) {
         stamp(root, null);
     }
 
     /// Stamps `root` with every registered transformer's current version, keeping the stamps in `carried` for
     /// transformers not registered now. A non-null `carried` replaces any stamps already on `root`. A null `carried`
     /// keeps them.
-    public static void stamp(NBTTagCompound root, NBTTagCompound carried) {
+    public static void stamp(@Nonnull NBTTagCompound root, @Nullable NBTTagCompound carried) {
         if (!serverRunning()) return;
         stamp(root, carried, VersionedReplacementManager.transformers());
     }
@@ -63,7 +66,7 @@ public abstract class CustomDataReplacementManager {
     }
 
     /// A copy of the stamps on a root read from disk, or null when it carries none. Call after [#transform].
-    public static NBTTagCompound savedStamps(NBTTagCompound root) {
+    public static @Nullable NBTTagCompound savedStamps(@Nonnull NBTTagCompound root) {
         NBTTagCompound stamps = VersionStamps.read(root);
         return stamps == null ? null : (NBTTagCompound) stamps.copy();
     }

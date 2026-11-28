@@ -5,13 +5,15 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import javax.annotation.Nonnull;
+
 /// Registry of [IVersionedTransformer]s. See that interface for the execution contract.
 public abstract class VersionedReplacementManager {
 
     private static final List<IVersionedTransformer> TRANSFORMERS = new CopyOnWriteArrayList<>();
 
     /// Registers a transformer. Throws [IllegalArgumentException] when its key is empty or already registered.
-    public static void register(IVersionedTransformer transformer) {
+    public static void register(@Nonnull IVersionedTransformer transformer) {
         String key = Objects.requireNonNull(transformer.key(), "key must not be null");
         if (key.isEmpty()) throw new IllegalArgumentException("Versioned transformer key must not be empty");
         for (IVersionedTransformer existing : TRANSFORMERS) {
@@ -24,7 +26,7 @@ public abstract class VersionedReplacementManager {
     }
 
     /// The registered transformers in registration order, as an unmodifiable view.
-    public static List<IVersionedTransformer> transformers() {
+    public static @Nonnull List<IVersionedTransformer> transformers() {
         return Collections.unmodifiableList(TRANSFORMERS);
     }
 }

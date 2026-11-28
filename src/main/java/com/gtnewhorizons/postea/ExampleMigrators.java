@@ -4,6 +4,9 @@ import static net.minecraftforge.common.util.Constants.NBT.TAG_STRING;
 
 import java.util.function.Consumer;
 
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
@@ -363,7 +366,7 @@ abstract class ExampleMigrators {
         }
 
         @Override
-        public String key() {
+        public @Nonnull String key() {
             return "examplemod:gemIndex";
         }
 
@@ -373,7 +376,7 @@ abstract class ExampleMigrators {
         }
 
         @Override
-        public void transformChunk(ChunkTransformContext ctx) {
+        public void transformChunk(@Nonnull ChunkTransformContext ctx) {
             if (shiftsGems(ctx.storedVersion())) {
                 int gemBlockId = Block.getIdFromBlock(Blocks.wool);
                 ctx.forEachBlock((x, y, z, id, meta) -> { if (id == gemBlockId) ctx.setBlock(x, y, z, id, meta + 1); });
@@ -382,7 +385,7 @@ abstract class ExampleMigrators {
         }
 
         @Override
-        protected Consumer<NBTTagCompound> stackTransform(int storedVersion) {
+        protected @Nullable Consumer<NBTTagCompound> stackTransform(int storedVersion) {
             if (!shiftsGems(storedVersion)) return null;
             int dyeId = Item.getIdFromItem(Items.dye);
             return stack -> {

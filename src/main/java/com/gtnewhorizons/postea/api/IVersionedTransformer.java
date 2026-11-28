@@ -1,5 +1,7 @@
 package com.gtnewhorizons.postea.api;
 
+import javax.annotation.Nonnull;
+
 /// Upgrades saved chunks, players and custom world storage written under another version of a mod's content.
 ///
 /// Postea stamps everything it saves with [#currentVersion()] under [#key()]. On read, the transformer runs for every
@@ -25,6 +27,7 @@ public interface IVersionedTransformer {
 
     /// The stamp key, unique across all registered transformers, e.g. `"examplemod:idList"`. Must return the same
     /// value for the transformer's lifetime.
+    @Nonnull
     String key();
 
     /// The version the transformer's output is written under. Read on every load and save, and may differ between
@@ -32,12 +35,12 @@ public interface IVersionedTransformer {
     int currentVersion();
 
     /// Brings a chunk stamped at [ChunkTransformContext#storedVersion()] to [#currentVersion()].
-    void transformChunk(ChunkTransformContext ctx);
+    void transformChunk(@Nonnull ChunkTransformContext ctx);
 
     /// Brings a player's saved data stamped at [PlayerDataTransformContext#storedVersion()] to [#currentVersion()].
-    void transformPlayer(PlayerDataTransformContext ctx);
+    void transformPlayer(@Nonnull PlayerDataTransformContext ctx);
 
     /// Brings custom world storage stamped at [CustomDataTransformContext#storedVersion()] to [#currentVersion()].
     /// Stacks in such storage may carry a string `id` instead of a numeric one.
-    void transformCustomData(CustomDataTransformContext ctx);
+    void transformCustomData(@Nonnull CustomDataTransformContext ctx);
 }

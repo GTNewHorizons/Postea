@@ -2,6 +2,8 @@ package com.gtnewhorizons.postea.api;
 
 import java.util.function.Consumer;
 
+import javax.annotation.Nonnull;
+
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.world.World;
@@ -28,18 +30,19 @@ public final class ChunkTransformContext {
     private final SubChunkAccess[] sections = new SubChunkAccess[16];
     private boolean blockIdsChanged;
 
-    public ChunkTransformContext(Chunk chunk, World world, NBTTagCompound levelTag, int storedVersion) {
+    public ChunkTransformContext(@Nonnull Chunk chunk, @Nonnull World world, @Nonnull NBTTagCompound levelTag,
+        int storedVersion) {
         this.chunk = chunk;
         this.world = world;
         this.levelTag = levelTag;
         this.storedVersion = storedVersion;
     }
 
-    public Chunk chunk() {
+    public @Nonnull Chunk chunk() {
         return chunk;
     }
 
-    public World world() {
+    public @Nonnull World world() {
         return world;
     }
 
@@ -52,15 +55,15 @@ public final class ChunkTransformContext {
     }
 
     /// The chunk's `Level` tag. Changes to its `TileEntities` and `Entities` lists are loaded by the game.
-    public NBTTagCompound levelTag() {
+    public @Nonnull NBTTagCompound levelTag() {
         return levelTag;
     }
 
-    public NBTTagList tileEntityTags() {
+    public @Nonnull NBTTagList tileEntityTags() {
         return NbtLists.compoundList(levelTag, "TileEntities");
     }
 
-    public NBTTagList entityTags() {
+    public @Nonnull NBTTagList entityTags() {
         return NbtLists.compoundList(levelTag, "Entities");
     }
 
@@ -90,7 +93,7 @@ public final class ChunkTransformContext {
     }
 
     /// Visits every non-air block of every present section.
-    public void forEachBlock(BlockVisitor visitor) {
+    public void forEachBlock(@Nonnull BlockVisitor visitor) {
         ExtendedBlockStorage[] storage = chunk.getBlockStorageArray();
         for (int index = 0; index < storage.length; index++) {
             if (storage[index] == null) continue;
@@ -109,7 +112,7 @@ public final class ChunkTransformContext {
 
     /// Visits every serialized item stack held by the chunk's tile entities and entities. See
     /// [NbtItemStacks#forEach].
-    public void forEachItemStackTag(Consumer<NBTTagCompound> visitor) {
+    public void forEachItemStackTag(@Nonnull Consumer<NBTTagCompound> visitor) {
         NbtItemStacks.forEach(tileEntityTags(), visitor);
         NbtItemStacks.forEach(entityTags(), visitor);
     }

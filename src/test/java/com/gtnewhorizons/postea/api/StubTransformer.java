@@ -2,6 +2,8 @@ package com.gtnewhorizons.postea.api;
 
 import java.util.function.Consumer;
 
+import javax.annotation.Nonnull;
+
 /// An [IVersionedTransformer] at a version the test sets, running the test's custom data transform.
 public final class StubTransformer implements IVersionedTransformer {
 
@@ -15,7 +17,7 @@ public final class StubTransformer implements IVersionedTransformer {
     }
 
     @Override
-    public String key() {
+    public @Nonnull String key() {
         return key;
     }
 
@@ -25,13 +27,13 @@ public final class StubTransformer implements IVersionedTransformer {
     }
 
     @Override
-    public void transformChunk(ChunkTransformContext ctx) {}
+    public void transformChunk(@Nonnull ChunkTransformContext ctx) {}
 
     @Override
-    public void transformPlayer(PlayerDataTransformContext ctx) {}
+    public void transformPlayer(@Nonnull PlayerDataTransformContext ctx) {}
 
     @Override
-    public void transformCustomData(CustomDataTransformContext ctx) {
+    public void transformCustomData(@Nonnull CustomDataTransformContext ctx) {
         customData.accept(ctx);
     }
 }
