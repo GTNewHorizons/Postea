@@ -30,7 +30,7 @@ public final class BlockConversionInfo {
     public final int z;
 
     /**
-     * The world containing the block being replaced. It won't be loaded fully when a block transformer is executed, so
+     * The world containing the block being replaced. Null for block transformers, so
      * any call to something like world.getBlock() will throw an error.
      */
     public final World world;
