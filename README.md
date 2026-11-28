@@ -545,16 +545,19 @@ for those mods to allow that data to be transformed by an `IVersionedTransformer
 > the crash report. This is deliberate: a half-transformed chunk stamped at the current version could never be
 > recovered.
 
+A transformer that rewrites item stacks extends `VersionedStackTransformer`, which applies one stack rewrite to chunks,
+players and custom data alike. A transformer that also rewrites blocks overrides `transformChunk` and calls `super`.
+
 Code example:
 ```java
-public final class VersionedExample implements IVersionedTransformer {
+public final class VersionedExample extends VersionedStackTransformer {
 
     public static void postLoad() {
         VersionedReplacementManager.register(new VersionedExample());
     }
 
     @Override
-    public String key() {
+    public @Nonnull String key() {
         return "examplemod:gemIndex";
     }
 
@@ -565,30 +568,31 @@ public final class VersionedExample implements IVersionedTransformer {
     }
 
     @Override
-    public void transformChunk(ChunkTransformContext ctx) {
-        // Data saved before this transformer existed carries no stamp.
-        if (ctx.storedVersion() == ChunkTransformContext.UNSTAMPED || ctx.storedVersion() == 1) {
+    public void transformChunk(@Nonnull ChunkTransformContext ctx) {
+        if (shiftsGems(ctx.storedVersion())) {
             int gemBlockId = Block.getIdFromBlock(ExampleMod.gemBlock);
             ctx.forEachBlock((x, y, z, id, meta) -> {
                 if (id == gemBlockId) ctx.setBlock(x, y, z, id, meta + 1);
             });
-            ctx.forEachItemStackTag(stack -> {
-                if (IDExtenderCompat.getItemStackID(stack) == Item.getIdFromItem(ExampleMod.gemItem)) {
-                    stack.setShort("Damage", (short) (stack.getShort("Damage") + 1));
-                }
-            });
         }
+        super.transformChunk(ctx);
     }
 
+    // Custom data may name items by string id, so the rewrite matches both forms.
     @Override
-    public void transformPlayer(PlayerDataTransformContext ctx) {
-        if (ctx.storedVersion() == PlayerDataTransformContext.UNSTAMPED || ctx.storedVersion() == 1) {
-            ctx.forEachItemStackTag(stack -> {
-                if (IDExtenderCompat.getItemStackID(stack) == Item.getIdFromItem(ExampleMod.gemItem)) {
-                    stack.setShort("Damage", (short) (stack.getShort("Damage") + 1));
-                }
-            });
-        }
+    protected @Nullable Consumer<NBTTagCompound> stackTransform(int storedVersion) {
+        if (!shiftsGems(storedVersion)) return null;
+        int gemItemId = Item.getIdFromItem(ExampleMod.gemItem);
+        return stack -> {
+            boolean gem = stack.hasKey("id", TAG_STRING) ? "examplemod:gem".equals(stack.getString("id"))
+                : IDExtenderCompat.getItemStackID(stack) == gemItemId;
+            if (gem) stack.setShort("Damage", (short) (stack.getShort("Damage") + 1));
+        };
+    }
+
+    // Data saved before this transformer existed carries no stamp.
+    private static boolean shiftsGems(int storedVersion) {
+        return storedVersion == UNSTAMPED || storedVersion == 1;
     }
 }
 ```
