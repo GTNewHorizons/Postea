@@ -12,6 +12,8 @@ import net.minecraft.nbt.NBTTagList;
 
 import org.junit.jupiter.api.Test;
 
+import javax.annotation.Nonnull;
+
 class VersionedStackTransformerTest {
 
     /// Bumps every stack's damage by one, or rewrites nothing when `rewrite` is false.
@@ -24,6 +26,7 @@ class VersionedStackTransformerTest {
             this.rewrite = rewrite;
         }
 
+        @Nonnull
         @Override
         public String key() {
             return "test:damage";

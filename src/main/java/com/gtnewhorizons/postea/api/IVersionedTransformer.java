@@ -23,6 +23,7 @@ import javax.annotation.Nonnull;
 /// A transformer that rewrites item stacks extends [VersionedStackTransformer], which covers every pass.
 public interface IVersionedTransformer {
 
+    /// Default value when a transformer has not yet stamped a given data store.
     int UNSTAMPED = -1;
 
     /// The stamp key, unique across all registered transformers, e.g. `"examplemod:idList"`. Must return the same
