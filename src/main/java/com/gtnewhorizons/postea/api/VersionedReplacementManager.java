@@ -17,8 +17,7 @@ public abstract class VersionedReplacementManager {
         String key = Objects.requireNonNull(transformer.key(), "key must not be null");
         if (key.isEmpty()) throw new IllegalArgumentException("Versioned transformer key must not be empty");
         for (IVersionedTransformer existing : TRANSFORMERS) {
-            if (existing.key()
-                .equals(key)) {
+            if (key.equals(existing.key())) {
                 throw new IllegalArgumentException("A versioned transformer is already registered for " + key);
             }
         }
