@@ -7,12 +7,12 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 
+import javax.annotation.Nonnull;
+
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 
 import org.junit.jupiter.api.Test;
-
-import javax.annotation.Nonnull;
 
 class VersionedStackTransformerTest {
 

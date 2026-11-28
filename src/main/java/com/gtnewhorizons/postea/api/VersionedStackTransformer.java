@@ -10,7 +10,8 @@ import net.minecraft.nbt.NBTTagCompound;
 /// A versioned transformer that rewrites every saved item stack, in chunks, player data and custom world storage alike.
 /// A subclass that also rewrites blocks overrides [#transformChunk] and calls `super`.
 ///
-/// Each pass calls [#stackTransform] once, before visiting any stack.
+/// Each `transform` function calls [#stackTransform] just once, to obtain the transform consumer before iterating
+/// over all item stacks.
 public abstract class VersionedStackTransformer implements IVersionedTransformer {
 
     /// The rewrite applied to each stack tag in data stamped at `storedVersion`, or null when that data needs none. In

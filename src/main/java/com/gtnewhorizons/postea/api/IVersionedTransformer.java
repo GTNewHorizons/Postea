@@ -20,7 +20,8 @@ import javax.annotation.Nonnull;
 /// Custom world storage offered through [CustomDataReplacementManager] is stamped the same way and reaches
 /// [#transformCustomData].
 ///
-/// A transformer that rewrites item stacks extends [VersionedStackTransformer], which covers every pass.
+/// A transformer that rewrites item stacks extends [VersionedStackTransformer], which covers every `transform`
+/// function.
 public interface IVersionedTransformer {
 
     /// Default value when a transformer has not yet stamped a given data store.
