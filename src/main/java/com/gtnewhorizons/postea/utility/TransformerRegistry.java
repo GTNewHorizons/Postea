@@ -145,14 +145,8 @@ public class TransformerRegistry {
         TILE_ENTITY_REPLACEMENT_MAP.put(originalId, transformer);
     }
 
-    /**
-     * Registers a fluid rename.
-     *
-     * @param originalName The name of the fluid to rename.
-     * @param fluidName    The name of the fluid to rename it to.
-     */
-    public static void addFluidRename(@Nonnull String originalName, @Nonnull String fluidName) {
-        FluidRenames.add(FLUID_RENAMES, originalName, fluidName);
+    public static void addFluidRename(@Nonnull String originalName, @Nonnull String newName) {
+        FluidRenames.add(FLUID_RENAMES, originalName, newName);
     }
 
     // region transformation handlers
@@ -237,6 +231,8 @@ public class TransformerRegistry {
      */
     public static String resolveFluidName(String name, Map<String, ?> registered) {
         String target = FLUID_RENAMES.get(name);
+        // While the old fluid is registered, it's still a separate fluid that Forge looks up by name (Fluid.getID(),
+        // BlockFluidBase.getFluid() and the client ID sync). Redirecting its name would make two fluids share one ID.
         if (target == null || registered.containsKey(name) || !registered.containsKey(target)) return name;
         return target;
     }
@@ -251,7 +247,11 @@ public class TransformerRegistry {
             String original = rename.getKey();
             String target = rename.getValue();
             if (registered.test(original)) {
-                Postea.LOG.warn("Fluid {} is renamed to {} but is still registered", original, target);
+                Postea.LOG.warn(
+                    "Fluid {} is renamed to {} but is still registered, so lookups of {} aren't redirected",
+                    original,
+                    target,
+                    original);
             }
             if (!registered.test(target)) {
                 Postea.LOG.warn("Fluid {} is renamed to {}, which is not registered", original, target);

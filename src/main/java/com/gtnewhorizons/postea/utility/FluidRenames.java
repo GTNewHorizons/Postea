@@ -14,11 +14,11 @@ public final class FluidRenames {
      * @throws IllegalArgumentException when a fluid is renamed to itself or to a second fluid, or loops.
      */
     public static void add(@Nonnull Map<String, String> renames, @Nonnull String originalName,
-        @Nonnull String fluidName) {
-        if (originalName.equals(fluidName)) {
+        @Nonnull String newName) {
+        if (originalName.equals(newName)) {
             throw new IllegalArgumentException("Fluid " + originalName + " cannot be renamed to itself");
         }
-        String target = renames.getOrDefault(fluidName, fluidName);
+        String target = renames.getOrDefault(newName, newName);
         String existing = renames.get(originalName);
         if (existing != null) {
             if (existing.equals(target)) return;
@@ -26,7 +26,7 @@ public final class FluidRenames {
         }
         if (originalName.equals(target)) {
             throw new IllegalArgumentException(
-                "Renaming fluid " + originalName + " to " + fluidName + " would loop back to " + originalName);
+                "Renaming fluid " + originalName + " to " + newName + " would loop back to " + originalName);
         }
         renames.replaceAll((name, renamed) -> renamed.equals(originalName) ? target : renamed);
         renames.put(originalName, target);

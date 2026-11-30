@@ -5,29 +5,33 @@ import java.util.Locale;
 import com.gtnewhorizons.postea.utility.TransformerRegistry;
 
 /**
- * Public API used to rename fluids via postea's handler system.
+ * Public API used to rename fluids in saved fluid stacks and in {@link net.minecraftforge.fluids.FluidRegistry} lookups
+ * by name.
  */
 @SuppressWarnings("unused")
 public abstract class FluidStackReplacementManager {
 
     /**
-     * Renames a fluid in place. Both names are lowercased, like every Forge
-     * fluid name, and chained renames resolve to the last name.
+     * Renames a fluid.
      *
-     * @apiNote The old name is retired: no fluid may be registered under it again while the rename exists. Register
-     *          renames before anything looks up the old name.
-     *
-     * @param originalName The name of the fluid to rename.
-     * @param fluidName    The name of the fluid to rename it to.
-     * @throws IllegalArgumentException when a fluid is renamed to itself or to a second fluid, or the rename would
-     *                                  loop.
+     * @apiNote No fluid may be registered under the old name again while the rename exists. Register renames before
+     *          anything looks up the old name.
+     * @throws IllegalArgumentException when a name is null, empty or not lowercase, when a fluid is renamed to itself
+     *                                  or
+     *                                  to a second fluid, or when the rename would loop.
      */
     @SuppressWarnings("unused")
-    public static void addSimpleReplacement(String originalName, String fluidName) {
-        if (originalName == null) throw new IllegalArgumentException("original name is null");
-        if (fluidName == null) throw new IllegalArgumentException("fluid name is null");
-        TransformerRegistry
-            .addFluidRename(originalName.toLowerCase(Locale.ENGLISH), fluidName.toLowerCase(Locale.ENGLISH));
+    public static void addSimpleReplacement(String originalName, String newName) {
+        requireFluidName(originalName);
+        requireFluidName(newName);
+        TransformerRegistry.addFluidRename(originalName, newName);
+    }
+
+    private static void requireFluidName(String name) {
+        if (name == null || name.isEmpty()) throw new IllegalArgumentException("Fluid name is null or empty");
+        if (!name.equals(name.toLowerCase(Locale.ENGLISH))) {
+            throw new IllegalArgumentException("Fluid name " + name + " isn't lowercase");
+        }
     }
 
 }

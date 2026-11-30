@@ -519,8 +519,7 @@ public abstract class FMLIgnoreMissingMappingExample {
 ### 9. Fluid Renames
 
 `FluidStackReplacementManager.addSimpleReplacement` lets you rename a fluid. Any fluid stack read from NBT under the old
-name is loaded as the new fluid, keeping its amount and tag, and is saved under the new name the next time it's
-written.
+name is loaded as the new fluid, keeping its amount and tag.
 
 While nothing is registered under the old name, `FluidRegistry` lookups of the old name (`getFluid`,
 `isFluidRegistered`, `getFluidStack` and `getFluidID`) return the new fluid.
