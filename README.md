@@ -11,6 +11,7 @@ runtime. Allowing developers to replace, migrate or modify game elements based o
 4. **Simple Replacement API**: Efficiently replace or remap large amounts of blocks and items at scale without incurring any noticeable performance impact.
 5. **Missing Mapping Replacement API**: A set of API endpoints to register actions to be taken when FML detects a missing mapping for a given ID.
 6. **Numeric ID Identification for Removed Content**: A way to identify the ID of any content that has ceased to exist.
+7. **Fluid Renames**: Rename fluids, converting their saved stacks and redirecting lookups of the old name.
 
 ## Examples
 
@@ -511,6 +512,36 @@ public abstract class FMLIgnoreMissingMappingExample {
         // It doesn't really matter which one you use, they both do the same thing under the hood.
         ItemStackReplacementManager.ignoreMissingMapping("IC2:itemFertilizer");
         BlockReplacementManager.ignoreMissingMapping("IC2:blockCrop");
+    }
+}
+```
+
+### 9. Fluid Renames
+
+`FluidStackReplacementManager.addSimpleReplacement` lets you rename a fluid. Any fluid stack read from NBT under the old
+name is loaded as the new fluid, keeping its amount and tag, and is saved under the new name the next time it's
+written.
+
+While nothing is registered under the old name, `FluidRegistry` lookups of the old name (`getFluid`,
+`isFluidRegistered`, `getFluidStack` and `getFluidID`) return the new fluid.
+
+> [!CAUTION]
+>
+> The old name is retired: don't register another fluid under it while the rename exists, its saved stacks would still
+> load as the new fluid.
+>
+> Renames should be registered before anything looks up the old name.
+
+> [!NOTE]
+>
+> Forge logs once per world that the old fluid "is missing from this instance". This is expected.
+
+Code example:
+```java
+public abstract class FluidRenameExample {
+    public static void preInit() {
+        // load every saved "fuel" stack as "diesel", and make lookups of "fuel" return "diesel"
+        FluidStackReplacementManager.addSimpleReplacement("fuel", "diesel");
     }
 }
 ```

@@ -1,7 +1,10 @@
 package com.gtnewhorizons.postea.utility;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -14,6 +17,7 @@ import net.minecraft.world.chunk.Chunk;
 import org.apache.commons.lang3.tuple.Pair;
 
 import com.google.common.collect.LinkedListMultimap;
+import com.gtnewhorizons.postea.Postea;
 import com.gtnewhorizons.postea.api.BlockNameAndMeta;
 import com.gtnewhorizons.postea.api.IBlockTransformationHandler;
 import com.gtnewhorizons.postea.api.IDExtenderCompat;
@@ -36,6 +40,10 @@ public class TransformerRegistry {
         .create();
     private static final LinkedListMultimap<String, TriFunction<NBTTagCompound, World, Chunk, BlockInfo>> TILE_ENTITY_REPLACEMENT_MAP = LinkedListMultimap
         .create();
+    /**
+     * Map of renamed fluid name -> last name in its rename chain.
+     */
+    private static final Map<String, String> FLUID_RENAMES = new HashMap<>();
     /**
      * Map of itemID -> originalName+transformationHandler.
      * Pivoting on the id is faster than pivoting on the strings so this should help with perf a bit.
@@ -137,6 +145,16 @@ public class TransformerRegistry {
         TILE_ENTITY_REPLACEMENT_MAP.put(originalId, transformer);
     }
 
+    /**
+     * Registers a fluid rename.
+     *
+     * @param originalName The name of the fluid to rename.
+     * @param fluidName    The name of the fluid to rename it to.
+     */
+    public static void addFluidRename(@Nonnull String originalName, @Nonnull String fluidName) {
+        FluidRenames.add(FLUID_RENAMES, originalName, fluidName);
+    }
+
     // region transformation handlers
     public static @Nullable BlockConversionInfo getBlockReplacement(int blockId, int metadata, World world, int x,
         int y, int z) {
@@ -199,6 +217,44 @@ public class TransformerRegistry {
                 if (transformer.apply(data.getKey(), tag)) {
                     return;
                 }
+            }
+        }
+    }
+
+    /**
+     * Returns the {@code name} a saved fluid stack should load as.
+     */
+    public static String renameFluid(@Nullable String name) {
+        return FLUID_RENAMES.getOrDefault(name, name);
+    }
+
+    /**
+     * Returns the name a fluid lookup should use: the new name if {@code name} was renamed, isn't registered, and its
+     * new name is.
+     *
+     * @param name       The name being looked up.
+     * @param registered The registered fluids by name.
+     */
+    public static String resolveFluidName(String name, Map<String, ?> registered) {
+        String target = FLUID_RENAMES.get(name);
+        if (target == null || registered.containsKey(name) || !registered.containsKey(target)) return name;
+        return target;
+    }
+
+    /**
+     * Warns about renames whose old name is still registered, or whose new name isn't.
+     *
+     * @param registered Whether a fluid is registered under a name.
+     */
+    public static void checkFluidRenames(Predicate<String> registered) {
+        for (Map.Entry<String, String> rename : FLUID_RENAMES.entrySet()) {
+            String original = rename.getKey();
+            String target = rename.getValue();
+            if (registered.test(original)) {
+                Postea.LOG.warn("Fluid {} is renamed to {} but is still registered", original, target);
+            }
+            if (!registered.test(target)) {
+                Postea.LOG.warn("Fluid {} is renamed to {}, which is not registered", original, target);
             }
         }
     }

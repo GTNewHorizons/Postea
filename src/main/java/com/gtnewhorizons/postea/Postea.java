@@ -2,6 +2,10 @@ package com.gtnewhorizons.postea;
 
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.world.ChunkEvent;
+import net.minecraftforge.fluids.FluidRegistry;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import com.gtnewhorizons.postea.utility.ChunkFixerUtility;
 import com.gtnewhorizons.postea.utility.IDRegistry;
@@ -28,6 +32,8 @@ public class Postea {
 
     public static final String MODID = "postea";
     public static final String MODNAME = "Postea";
+
+    public static final Logger LOG = LogManager.getLogger(MODNAME);
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
@@ -59,5 +65,8 @@ public class Postea {
     @Mod.EventHandler
     public void onLoadCompleted(FMLLoadCompleteEvent event) {
         SimpleTransformationRegistry.onLoadCompleted();
+        TransformerRegistry.checkFluidRenames(
+            FluidRegistry.getRegisteredFluids()
+                .keySet()::contains);
     }
 }
