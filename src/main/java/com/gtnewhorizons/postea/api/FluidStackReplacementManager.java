@@ -14,8 +14,8 @@ public abstract class FluidStackReplacementManager {
     /**
      * Renames a fluid.
      *
-     * @apiNote No fluid may be registered under the old name again while the rename exists. Register renames before
-     *          anything looks up the old name.
+     * @apiNote Postea throws an {@link IllegalStateException} at load complete when a fluid is registered under the old
+     *          name. Register renames before anything looks up the old name.
      * @throws IllegalArgumentException when a name is null, empty or not lowercase, when a fluid is renamed to itself
      *                                  or to a second fluid, or when the rename would loop.
      */

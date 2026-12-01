@@ -526,8 +526,7 @@ While nothing is registered under the old name, `FluidRegistry` lookups of the o
 
 > [!CAUTION]
 >
-> The old name is retired: don't register another fluid under it while the rename exists, its saved stacks would still
-> load as the new fluid.
+> The old name is retired. Postea throws at load complete when a fluid is registered under the old name.
 >
 > Renames should be registered before anything looks up the old name.
 

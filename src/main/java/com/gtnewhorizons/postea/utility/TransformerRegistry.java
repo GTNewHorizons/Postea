@@ -238,20 +238,22 @@ public class TransformerRegistry {
     }
 
     /**
-     * Warns about renames whose old name is still registered, or whose new name isn't.
+     * Warns about renames whose new name isn't registered.
      *
      * @param registered Whether a fluid is registered under a name.
+     * @throws IllegalStateException when a fluid is registered under the old name of a rename.
      */
     public static void checkFluidRenames(Predicate<String> registered) {
         for (Map.Entry<String, String> rename : FLUID_RENAMES.entrySet()) {
             String original = rename.getKey();
             String target = rename.getValue();
             if (registered.test(original)) {
-                Postea.LOG.warn(
-                    "Fluid {} is renamed to {} but is still registered, so lookups of {} aren't redirected",
-                    original,
-                    target,
-                    original);
+                throw new IllegalStateException(
+                    "Fluid " + original
+                        + " is renamed to "
+                        + target
+                        + " but is still registered. Remove the rename, or stop registering "
+                        + original);
             }
             if (!registered.test(target)) {
                 Postea.LOG.warn("Fluid {} is renamed to {}, which is not registered", original, target);
