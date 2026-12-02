@@ -48,7 +48,7 @@ public class TransformerRegistry {
      * Set by {@link #checkFluidRenames}. That check doesn't run again, so {@link #addFluidRename} rejects a later
      * rename.
      */
-    private static boolean fluidRenamesChecked;
+    private static boolean fluidRenamesChecked = false;
     /**
      * Map of itemID -> originalName+transformationHandler.
      * Pivoting on the id is faster than pivoting on the strings so this should help with perf a bit.
