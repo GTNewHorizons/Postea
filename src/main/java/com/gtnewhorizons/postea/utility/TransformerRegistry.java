@@ -45,6 +45,11 @@ public class TransformerRegistry {
      */
     private static final Map<String, String> FLUID_RENAMES = new HashMap<>();
     /**
+     * Set by {@link #checkFluidRenames}. That check doesn't run again, so {@link #addFluidRename} rejects a later
+     * rename.
+     */
+    private static boolean fluidRenamesChecked;
+    /**
      * Map of itemID -> originalName+transformationHandler.
      * Pivoting on the id is faster than pivoting on the strings so this should help with perf a bit.
      * Generated during the mapping update event whilst entering/loading a world.
@@ -146,6 +151,10 @@ public class TransformerRegistry {
     }
 
     public static void addFluidRename(@Nonnull String originalName, @Nonnull String newName) {
+        if (fluidRenamesChecked) {
+            throw new IllegalStateException(
+                "Fluid " + originalName + " can't be renamed after load complete. Add renames in preInit");
+        }
         FluidRenames.add(FLUID_RENAMES, originalName, newName);
     }
 
@@ -244,6 +253,7 @@ public class TransformerRegistry {
      * @throws IllegalStateException when a fluid is registered under the old name of a rename.
      */
     public static void checkFluidRenames(Predicate<String> registered) {
+        fluidRenamesChecked = true;
         for (Map.Entry<String, String> rename : FLUID_RENAMES.entrySet()) {
             String original = rename.getKey();
             String target = rename.getValue();

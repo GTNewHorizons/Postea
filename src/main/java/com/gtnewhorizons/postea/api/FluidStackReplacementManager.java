@@ -18,6 +18,7 @@ public abstract class FluidStackReplacementManager {
      *          name. Register renames before anything looks up the old name.
      * @throws IllegalArgumentException when a name is null, empty or not lowercase, when a fluid is renamed to itself
      *                                  or to a second fluid, or when the rename would loop.
+     * @throws IllegalStateException    when called after load complete.
      */
     @SuppressWarnings("unused")
     public static void addSimpleReplacement(String originalName, String newName) {
