@@ -8,6 +8,8 @@
   "mixins": [
     "MixinAnvilChunkLoader",
     "MixinChunk",
+    "MixinFluidRegistry",
+    "MixinFluidStack",
     "MixinItemStack",
     "MixinNBTTagList"
   ],
