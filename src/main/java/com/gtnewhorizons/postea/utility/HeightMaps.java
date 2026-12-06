@@ -5,8 +5,8 @@ import net.minecraft.world.chunk.Chunk;
 /// Rebuilds a chunk's height map from the chunk's own storage. `Chunk.generateHeightMap` is client-only and
 /// `generateSkylightMap` reaches into the world.
 ///
-/// Block opacity comes from the position-aware `Block.getLightOpacity`, so a block that overrides it can read the world
-/// from the chunk I/O thread.
+/// Block opacity comes from the no-arg `Block.getLightOpacity`. The position-aware overload can read the world, which
+/// loads the chunk being transformed again.
 final class HeightMaps {
 
     private HeightMaps() {}
@@ -18,7 +18,8 @@ final class HeightMaps {
             for (int z = 0; z < 16; z++) {
                 chunk.precipitationHeightMap[x + (z << 4)] = -999;
                 int y = top;
-                while (y > 0 && chunk.func_150808_b(x, y - 1, z) == 0) {
+                while (y > 0 && chunk.getBlock(x, y - 1, z)
+                    .getLightOpacity() == 0) {
                     y--;
                 }
                 chunk.heightMap[z << 4 | x] = y;

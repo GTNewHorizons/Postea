@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.HashSet;
 import java.util.Set;
 
+import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
@@ -15,6 +17,9 @@ class HeightMapsTest {
     /// A chunk with empty sections at `sections`, opaque only at positions set through [#setOpaque], with no block
     /// registry behind it.
     private static final class OpacityChunk extends Chunk {
+
+        private static final Block OPAQUE = new OpacityBlock(255);
+        private static final Block CLEAR = new OpacityBlock(0);
 
         private final Set<Long> opaque = new HashSet<>();
 
@@ -28,12 +33,20 @@ class HeightMapsTest {
         }
 
         @Override
-        public int func_150808_b(int x, int y, int z) {
-            return opaque.contains(position(x, y, z)) ? 255 : 0;
+        public Block getBlock(int x, int y, int z) {
+            return opaque.contains(position(x, y, z)) ? OPAQUE : CLEAR;
         }
 
         private static long position(int x, int y, int z) {
             return ((long) y << 8) | (z << 4) | x;
+        }
+    }
+
+    private static final class OpacityBlock extends Block {
+
+        OpacityBlock(int opacity) {
+            super(Material.rock);
+            setLightOpacity(opacity);
         }
     }
 
