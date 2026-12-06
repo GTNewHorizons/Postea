@@ -591,7 +591,15 @@ public final class VersionedExample extends VersionedStackTransformer {
     }
 
     // Data saved before this transformer existed carries no stamp.
-    private static boolean shiftsGems(int storedVersion) {
+    private boolean shiftsGems(int storedVersion) {
+        if (storedVersion > this.currentVersion()) {
+            // Throws since this transformer does not gracefully handle backwards version transformations
+            throw new IllegalStateException(
+                "VersionedExample cannot transform version " + storedVersion
+                    + " back to version "
+                    + this.currentVersion()
+                    + ".");
+        }
         return storedVersion == UNSTAMPED || storedVersion == 1;
     }
 }
