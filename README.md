@@ -522,7 +522,8 @@ public abstract class FMLIgnoreMissingMappingExample {
 
 Postea provides some API endpoints to allow mods to have versioned changes. The mod declares that it
 expects some version, and if Postea detects that a chunk or player was saved on a previous version, runs a transformer
-to bring them up-to-date. Register an `IVersionedTransformer` through `VersionedReplacementManager.register`.
+to bring them up-to-date. Register an `IVersionedTransformer` through `VersionedReplacementManager.register` by
+postInit. Registering later throws an `IllegalStateException`.
 
 Some mods keep item stacks stored outside chunks or player data. Postea provides an API, `CustomDataReplacementManager`,
 for those mods to allow that data to be transformed by an `IVersionedTransformer`.
