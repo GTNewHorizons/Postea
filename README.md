@@ -608,7 +608,8 @@ public final class VersionedExample extends VersionedStackTransformer {
 ### 10. Retired Ids
 
 Whenever a world loads, every block or item name in its saved id map that no longer exists is recorded, with the id it
-held, in `<world>/postea/known-ids.json`. This way, retired objects can still be referenced by transformers.
+held, in `<world>/postea/known-ids.json`. This way, retired objects can still be referenced by transformers. Names are
+recorded only on the first load after their content disappears, because FML drops them from the world on its next save.
 
 When a name resolves only through retired ids, Postea logs it once per world load:
 
