@@ -32,8 +32,8 @@ public interface IVersionedTransformer {
     @Nonnull
     String key();
 
-    /// The version the transformer's output is written under. Read on every load and save, and may differ between
-    /// reads.
+    /// The version the transformer's output is written under. Must return the same value while a world is loaded. A
+    /// value that differs between worlds may only change in an `FMLServerAboutToStartEvent` handler.
     int currentVersion();
 
     /// Brings a chunk stamped at [ChunkTransformContext#storedVersion()] to [#currentVersion()].
