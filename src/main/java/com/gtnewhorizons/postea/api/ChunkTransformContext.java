@@ -14,13 +14,19 @@ import com.gtnewhorizons.postea.compat.Compat;
 import com.gtnewhorizons.postea.compat.SubChunkAccess;
 import com.gtnewhorizons.postea.utility.NbtItemStacks;
 import com.gtnewhorizons.postea.utility.NbtLists;
+import com.gtnewhorizons.postea.utility.PendingRelights;
+
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
 
 /// A chunk's block storage and raw `Level` tag, as handed to [IVersionedTransformer#transformChunk].
 ///
 /// The tag is as read from disk, before tile entities and entities are parsed. Coordinates are chunk-local (`0..15`,
 /// `y 0..255`), and block ids and metadata are the world's numeric values at full EndlessIDs width. The world is not
 /// loaded, so block access through [#world()] is not possible. When a transformer changes a block id, Postea
-/// recomputes the height map and flags the chunk for a relight after all transformers ran.
+/// recomputes the height map after all transformers ran. A changed block with a different light opacity or emission
+/// is relit once the chunk and its neighbours are loaded. Light values come from the block alone, not its metadata or
+/// tile entity.
 public final class ChunkTransformContext {
 
     private final Chunk chunk;
@@ -29,6 +35,7 @@ public final class ChunkTransformContext {
     private final int storedVersion;
     private final SubChunkAccess[] sections = new SubChunkAccess[16];
     private boolean blockIdsChanged;
+    private final IntSet lightChanges = new IntOpenHashSet();
 
     public ChunkTransformContext(@Nonnull Chunk chunk, @Nonnull World world, @Nonnull NBTTagCompound levelTag,
         int storedVersion) {
@@ -87,7 +94,11 @@ public final class ChunkTransformContext {
     public void setBlock(int x, int y, int z, int blockId, int metadata) {
         SubChunkAccess access = section(y >> 4, blockId != 0);
         if (access == null) return;
-        if (access.getBlockId(x, y & 15, z) != blockId) blockIdsChanged = true;
+        int previous = access.getBlockId(x, y & 15, z);
+        if (previous != blockId) {
+            blockIdsChanged = true;
+            if (PendingRelights.changesLight(previous, blockId)) lightChanges.add(PendingRelights.pack(x, y, z));
+        }
         access.setBlockId(x, y & 15, z, blockId);
         access.setMeta(x, y & 15, z, metadata);
     }
@@ -120,6 +131,11 @@ public final class ChunkTransformContext {
     /// Whether a block id, not only metadata, was rewritten.
     public boolean blockIdsChanged() {
         return blockIdsChanged;
+    }
+
+    /// The positions of changed blocks whose light opacity or emission differs, packed by [PendingRelights#pack].
+    public @Nonnull IntSet lightChanges() {
+        return lightChanges;
     }
 
     private SubChunkAccess section(int index, boolean create) {
