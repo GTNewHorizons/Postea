@@ -8,12 +8,15 @@ import java.nio.file.StandardCopyOption;
 import java.util.Map;
 import java.util.TreeMap;
 
+import javax.annotation.Nullable;
+
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
+import com.gtnewhorizons.postea.Postea;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
@@ -38,25 +41,27 @@ public final class WorldIdTable {
     private final Map<String, IntList> blocks = new TreeMap<>();
     private final Map<String, IntList> items = new TreeMap<>();
 
-    /// Loads `file`, or an empty table if it is absent. Throws [IllegalStateException] on a file that cannot be read
-    /// or parsed.
-    public static WorldIdTable load(File file) {
-        WorldIdTable table = new WorldIdTable();
-        if (!file.exists()) return table;
+    /// Loads `file`, or an empty table if it is absent. Returns null, after logging why, for a file that cannot be read
+    /// or parsed, or has another format version.
+    public static @Nullable WorldIdTable load(File file) {
+        if (!file.exists()) return new WorldIdTable();
         try {
             JsonObject root = new JsonParser()
                 .parse(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8))
                 .getAsJsonObject();
-            if (root.get("version")
-                .getAsInt() != FORMAT_VERSION) {
-                throw new IllegalStateException(file + " has an unsupported format version");
+            int version = root.get("version")
+                .getAsInt();
+            if (version == FORMAT_VERSION) {
+                WorldIdTable table = new WorldIdTable();
+                read(root.getAsJsonObject("blocks"), table.blocks);
+                read(root.getAsJsonObject("items"), table.items);
+                return table;
             }
-            read(root.getAsJsonObject("blocks"), table.blocks);
-            read(root.getAsJsonObject("items"), table.items);
+            Postea.LOG.error("The retired id table " + file + " has unsupported format version " + version + ".");
         } catch (IOException | RuntimeException e) {
-            throw new IllegalStateException("Cannot read the retired id table " + file, e);
+            Postea.LOG.error("Cannot read the retired id table " + file + ".", e);
         }
-        return table;
+        return null;
     }
 
     private static void read(JsonObject object, Map<String, IntList> into) {

@@ -2,7 +2,7 @@ package com.gtnewhorizons.postea.utility;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -66,14 +66,18 @@ class WorldIdTableTest {
     }
 
     @Test
-    void anAbsentFileLoadsEmptyAndAMalformedFileFailsLoudly() throws IOException {
+    void anAbsentFileLoadsEmptyAndAnUnreadableFileLoadsNullAndStaysUntouched() throws IOException {
         assertEquals(
             ids(),
             WorldIdTable.load(file())
                 .blockIds("mod:block"));
 
-        Files.write(file().toPath(), "{\"version\":1,\"blocks\":5}".getBytes(StandardCharsets.UTF_8));
+        for (String unreadable : new String[] { "{\"version\":1,\"blocks\":{\"mod:block\":[300]},\"items\":5}",
+            "{\"version\":2,\"blocks\":{\"mod:block\":[300]},\"items\":{}}" }) {
+            Files.write(file().toPath(), unreadable.getBytes(StandardCharsets.UTF_8));
 
-        assertThrows(IllegalStateException.class, () -> WorldIdTable.load(file()));
+            assertNull(WorldIdTable.load(file()));
+            assertEquals(unreadable, new String(Files.readAllBytes(file().toPath()), StandardCharsets.UTF_8));
+        }
     }
 }

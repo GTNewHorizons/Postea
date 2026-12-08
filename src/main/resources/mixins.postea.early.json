@@ -11,6 +11,7 @@
     "MixinEntityPlayer",
     "MixinEntityPlayerMP",
     "MixinItemStack",
+    "MixinMinecraftServer",
     "MixinNBTTagList",
     "MixinSaveHandler"
   ],

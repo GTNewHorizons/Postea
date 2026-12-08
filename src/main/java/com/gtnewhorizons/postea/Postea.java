@@ -1,7 +1,5 @@
 package com.gtnewhorizons.postea;
 
-import java.io.File;
-
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
@@ -24,7 +22,6 @@ import cpw.mods.fml.common.event.FMLMissingMappingsEvent;
 import cpw.mods.fml.common.event.FMLModIdMappingEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
-import cpw.mods.fml.common.event.FMLServerAboutToStartEvent;
 import cpw.mods.fml.common.event.FMLServerStoppedEvent;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -75,16 +72,6 @@ public class Postea {
     @SubscribeEvent
     public void worldTick(TickEvent.WorldTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.side.isServer()) PendingRelights.tick(event.world);
-    }
-
-    @Mod.EventHandler
-    public void serverAboutToStart(FMLServerAboutToStartEvent event) {
-        IDRegistry.beginWorld(
-            new File(
-                FMLCommonHandler.instance()
-                    .getSavesDirectory(),
-                event.getServer()
-                    .getFolderName()));
     }
 
     @Mod.EventHandler

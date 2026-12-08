@@ -6,12 +6,15 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import net.minecraft.server.MinecraftServer;
+
 import com.google.common.collect.LinkedHashMultimap;
 import com.gtnewhorizons.postea.Postea;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.LoaderState;
+import cpw.mods.fml.common.StartupQuery;
 import cpw.mods.fml.common.registry.FMLControlledNamespacedRegistry;
 import cpw.mods.fml.common.registry.GameData;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -35,22 +38,56 @@ public abstract class IDRegistry {
     private static final LinkedHashMultimap<String, Consumer<Integer>> BLOCK_ID_RESOLVERS = LinkedHashMultimap.create();
     private static final LinkedHashMultimap<String, Consumer<Integer>> ITEM_ID_RESOLVERS = LinkedHashMultimap.create();
 
+    private static final String UNREADABLE_TABLE_QUERY = "Postea has encountered an issue with this world's "
+        + WorldIdTable.FILE_NAME
+        + " file.\nDetails are recorded in the log.\n\nContinuing to load will replace the file with an empty version.\nSome content may be permanently lost instead of being transformed.\n\nDo you wish to proceed?";
+
     private static File tableFile;
     private static WorldIdTable table = new WorldIdTable();
+    private static boolean tableChanged;
     private static IntSet blockedIds;
     private static volatile boolean mappingApplied;
 
-    /// Loads the retired id table of the world about to load. [#registerWorldSpecificIDs] records into it until
-    /// [#endWorld()]. Resets [#isMappingApplied] to false.
+    /// Loads the retired id table of the world about to load. [#registerWorldSpecificIDs] records into it and
+    /// [#saveTable] writes it until [#endWorld()]. Resets [#isMappingApplied] to false.
+    ///
+    /// When the table cannot be read, asks the player through FML's [StartupQuery] whether to continue with an empty
+    /// table or abort the load. Continuing replaces the file on the next [#saveTable].
     public static void beginWorld(File worldDirectory) {
-        tableFile = new File(new File(worldDirectory, Postea.MODID), WorldIdTable.FILE_NAME);
-        table = WorldIdTable.load(tableFile);
+        File file = new File(new File(worldDirectory, Postea.MODID), WorldIdTable.FILE_NAME);
+        WorldIdTable loaded = WorldIdTable.load(file);
+        boolean unreadable = loaded == null;
+        if (unreadable) {
+            if (!StartupQuery.confirm(UNREADABLE_TABLE_QUERY)) StartupQuery.abort();
+            loaded = new WorldIdTable();
+        }
+        tableFile = file;
+        table = loaded;
+        tableChanged = unreadable;
         mappingApplied = false;
+    }
+
+    /// Calls [#beginWorld(File)] for the world `server` is about to load.
+    public static void beginWorld(MinecraftServer server) {
+        beginWorld(
+            new File(
+                FMLCommonHandler.instance()
+                    .getSavesDirectory(),
+                server.getFolderName()));
+    }
+
+    /// Writes the retired id table if it changed since [#beginWorld] loaded it. Ignored outside a world begun by
+    /// [#beginWorld].
+    public static void saveTable() {
+        if (tableFile == null || !tableChanged) return;
+        table.save(tableFile);
+        tableChanged = false;
     }
 
     public static void endWorld() {
         tableFile = null;
         table = new WorldIdTable();
+        tableChanged = false;
         blockedIds = null;
         mappingApplied = false;
         BLOCK_NAME_TO_ID.clear();
@@ -119,7 +156,7 @@ public abstract class IDRegistry {
                 : GameData.getItemRegistry();
             if (registry.getId(name) < 0) missing.put(kv.getKey(), kv.getValue());
         }
-        if (table.merge(missing)) table.save(tableFile);
+        if (table.merge(missing)) tableChanged = true;
     }
 
     /// The block id `name` holds in this world: the live registry id, else the id it held before its content was

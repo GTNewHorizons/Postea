@@ -51,8 +51,12 @@ public final class PosteaLoadingPlugin implements IEarlyMixinLoader, IFMLLoading
         mixins.add("MixinAnvilChunkLoader");
         mixins.add("MixinNBTTagList");
         mixins.add("MixinSaveHandler");
+        mixins.add("MixinMinecraftServer");
         if (FMLLaunchHandler.side()
-            .isClient()) mixins.add("MixinIntegratedPlayerList");
+            .isClient()) {
+            mixins.add("MixinIntegratedPlayerList");
+            mixins.add("MixinIntegratedServer");
+        }
         return mixins;
     }
 }
