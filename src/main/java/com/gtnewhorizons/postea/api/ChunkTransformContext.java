@@ -20,7 +20,7 @@ import com.gtnewhorizons.postea.utility.NbtLists;
 /// The tag is as read from disk, before tile entities and entities are parsed. Coordinates are chunk-local (`0..15`,
 /// `y 0..255`), and block ids and metadata are the world's numeric values at full EndlessIDs width. The world is not
 /// loaded, so block access through [#world()] is not possible. When a transformer changes a block id, Postea
-/// recomputes the height map and flags the chunk for a relight after all transformers ran.
+/// recomputes the height map.
 public final class ChunkTransformContext {
 
     private final Chunk chunk;
