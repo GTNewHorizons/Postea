@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import net.minecraft.block.Block;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.world.World;
@@ -36,15 +37,35 @@ public class ChunkFixerUtility {
 
     public static void onChunkRead(Chunk chunk, World world, NBTTagCompound tag) {
         IChunkMixin chunkMixin = (IChunkMixin) chunk;
-        runVersionedTransformers(chunk, world, tag);
+        RelightQueue relights = RelightQueue.read(tag);
+        boolean blockIdsChanged = runVersionedTransformers(chunk, world, tag, relights);
         chunkMixin.Postea$setPosteaCode(tag.hasKey("POSTEA", 4) ? tag.getLong("POSTEA") : -1);
         // This checks if the chunk has been run with the current POSTEA_UPDATE_CODE and skips it if so.
-        if (hasChunkBeenUpdated(chunkMixin.Postea$getPosteaCode())) return;
+        if (!hasChunkBeenUpdated(chunkMixin.Postea$getPosteaCode())) {
+            blockIdsChanged |= runLegacyTransformers(chunk, world, tag, relights);
+            chunkMixin.Postea$setPosteaCode(ChunkFixerUtility.POSTEA_UPDATE_CODE);
+        }
+        if (blockIdsChanged) {
+            // SubChunkAccess writes bypass the block counts that ExtendedBlockStorage's setters maintain and that
+            // decide whether a section is saved.
+            for (ExtendedBlockStorage section : chunk.getBlockStorageArray()) {
+                if (section != null) section.removeInvalidBlocks();
+            }
+            HeightMaps.regenerate(chunk, relights);
+            if (world.provider.hasNoSky) relights.columns.clear();
+            chunk.isLightPopulated = false;
+        }
+        chunkMixin.Postea$setPendingRelights(relights.isEmpty() ? null : relights);
+    }
+
+    private static boolean runLegacyTransformers(Chunk chunk, World world, NBTTagCompound tag, RelightQueue relights) {
         List<ConversionInfo> conversionInfoList = adjustTileEntities(tag.getTagList("TileEntities", 10), world, chunk);
+        boolean blockIdsChanged = false;
 
         for (ExtendedBlockStorage ebs : chunk.getBlockStorageArray()) {
             if (ebs == null) continue;
             int sectionY = ebs.getYLocation();
+            SubChunkAccess access = Compat.getSubChunkAccess(ebs);
 
             List<ConversionInfo> filteredList = conversionInfoList.stream()
                 .filter(info -> info.y >= sectionY && info.y < (sectionY + 16))
@@ -54,20 +75,23 @@ public class ChunkFixerUtility {
                 int localX = info.x & 15;
                 int localY = info.y & 15;
                 int localZ = info.z & 15;
+                int previous = access.getBlockId(localX, localY, localZ);
                 ebs.func_150818_a(localX, localY, localZ, info.blockInfo.block);
                 ebs.setExtBlockMetadata(localX, localY, localZ, info.blockInfo.metadata);
+                int next = Block.getIdFromBlock(info.blockInfo.block);
+                blockIdsChanged |= relights.replaced(localX, info.y, localZ, previous, next);
             }
 
-            transformNormalBlocksInSubChunk(chunk, ebs, world);
+            blockIdsChanged |= transformNormalBlocksInSubChunk(chunk, ebs, world, relights);
         }
-        chunkMixin.Postea$setPosteaCode(ChunkFixerUtility.POSTEA_UPDATE_CODE);
+        return blockIdsChanged;
     }
 
-    private static void runVersionedTransformers(Chunk chunk, World world, NBTTagCompound tag) {
+    private static boolean runVersionedTransformers(Chunk chunk, World world, NBTTagCompound tag,
+        RelightQueue relights) {
         IChunkMixin chunkMixin = (IChunkMixin) chunk;
         NBTTagCompound stamps = VersionStamps.read(tag);
         chunkMixin.Postea$setVersionStamps(stamps == null ? null : (NBTTagCompound) stamps.copy());
-        RelightQueue relights = RelightQueue.read(tag);
         boolean blockIdsChanged = false;
         for (IVersionedTransformer transformer : VersionedReplacementManager.transformers()) {
             int current = transformer.currentVersion();
@@ -90,17 +114,7 @@ public class ChunkFixerUtility {
             blockIdsChanged |= ctx.blockIdsChanged();
             relights.blocks.addAll(ctx.lightChanges());
         }
-        if (blockIdsChanged) {
-            // SubChunkAccess writes bypass the block counts that ExtendedBlockStorage's setters maintain and that
-            // decide whether a section is saved.
-            for (ExtendedBlockStorage section : chunk.getBlockStorageArray()) {
-                if (section != null) section.removeInvalidBlocks();
-            }
-            HeightMaps.regenerate(chunk, relights);
-            if (world.provider.hasNoSky) relights.columns.clear();
-            chunk.isLightPopulated = false;
-        }
-        chunkMixin.Postea$setPendingRelights(relights.isEmpty() ? null : relights);
+        return blockIdsChanged;
     }
 
     public static void onChunkLoaded(Chunk chunk) {
@@ -120,7 +134,10 @@ public class ChunkFixerUtility {
         }
     }
 
-    public static void transformNormalBlocksInSubChunk(Chunk chunk, ExtendedBlockStorage ebs, World world) {
+    /// Replaces the blocks of one section through the registered block transformers, queueing relights in `relights`.
+    /// Returns whether any block id changed.
+    public static boolean transformNormalBlocksInSubChunk(Chunk chunk, ExtendedBlockStorage ebs, World world,
+        RelightQueue relights) {
 
         int chunkXPos = chunk.xPosition * 16;
         int chunkZPos = chunk.zPosition * 16;
@@ -128,6 +145,7 @@ public class ChunkFixerUtility {
         int sectionY = ebs.getYLocation();
 
         SubChunkAccess access = Compat.getSubChunkAccess(ebs);
+        boolean blockIdsChanged = false;
 
         for (int y = 0; y < 16; y++) {
             for (int z = 0; z < 16; z++) {
@@ -149,10 +167,12 @@ public class ChunkFixerUtility {
                     if (output != null) {
                         access.setBlockId(x, y, z, output.blockID);
                         access.setMeta(x, y, z, output.metadata);
+                        blockIdsChanged |= relights.replaced(x, y + sectionY, z, blockId, output.blockID);
                     }
                 }
             }
         }
+        return blockIdsChanged;
     }
 
     private static List<ConversionInfo> adjustTileEntities(NBTTagList tileEntities, World world, Chunk chunk) {
