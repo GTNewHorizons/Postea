@@ -539,9 +539,8 @@ for those mods to allow that data to be transformed by an `IVersionedTransformer
 > world state beyond the context, and their own state must be safe to read concurrently. As with the other chunk-read
 > passes, `ChunkTransformContext.world()` cannot be used for block access.
 >
-> When a transformer changes a block id, Postea recomputes the chunk's height map once every transformer has run. A
-> changed block with a different light opacity or emission is relit once the chunk and its neighbours are loaded.
-> Nothing is recomputed for metadata-only changes.
+> When a transformer changes a block id, Postea recomputes the chunk's height map and flags it for a relight once
+> every transformer has run; nothing is recomputed for metadata-only changes.
 >
 > An exception thrown by a transformer crashes the game, with the key, both versions, and the chunk or player named in
 > the crash report. This is deliberate: a half-transformed chunk stamped at the current version could never be
