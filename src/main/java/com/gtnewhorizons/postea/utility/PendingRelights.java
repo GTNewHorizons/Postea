@@ -38,10 +38,12 @@ public final class PendingRelights {
         return y << 8 | z << 4 | x;
     }
 
-    /// Whether replacing block `from` with block `to` can change the light around it.
+    /// Whether replacing block `from` with block `to` can change the light around it. An id without a registered
+    /// block always can.
     public static boolean changesLight(int from, int to) {
         Block previous = Block.getBlockById(from);
         Block next = Block.getBlockById(to);
+        if (Block.getIdFromBlock(previous) != from || Block.getIdFromBlock(next) != to) return true;
         return previous.getLightOpacity() != next.getLightOpacity() || previous.getLightValue() != next.getLightValue();
     }
 
