@@ -2,7 +2,10 @@ package com.gtnewhorizons.postea.utility;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -39,6 +42,15 @@ public class TransformerRegistry {
         .create();
     private static final LinkedListMultimap<String, TriFunction<NBTTagCompound, World, Chunk, BlockInfo>> TILE_ENTITY_REPLACEMENT_MAP = LinkedListMultimap
         .create();
+    /**
+     * Map of renamed fluid name -> last name in its rename chain.
+     */
+    private static final Map<String, String> FLUID_RENAMES = new HashMap<>();
+    /**
+     * Set by {@link #checkFluidRenames}. That check doesn't run again, so {@link #addFluidRename} rejects a later
+     * rename.
+     */
+    private static boolean fluidRenamesChecked = false;
     /// Maps an item id to the names that hold it and their handlers. Generated during the mapping update event when a
     /// world loads. An id carries several names when content that once held it was removed.
     private static final Int2ObjectOpenHashMap<List<Pair<String, List<IItemStackTransformationHandler>>>> RUNTIME_ITEM_REPLACEMENT_MAP = new Int2ObjectOpenHashMap<>();
@@ -123,6 +135,14 @@ public class TransformerRegistry {
         TILE_ENTITY_REPLACEMENT_MAP.put(originalId, transformer);
     }
 
+    public static void addFluidRename(@Nonnull String originalName, @Nonnull String newName) {
+        if (fluidRenamesChecked) {
+            throw new IllegalStateException(
+                "Fluid " + originalName + " can't be renamed after load complete. Add renames in preInit");
+        }
+        FluidRenames.add(FLUID_RENAMES, originalName, newName);
+    }
+
     // region transformation handlers
     public static @Nullable BlockConversionInfo getBlockReplacement(int blockId, int metadata, World world, int x,
         int y, int z) {
@@ -171,6 +191,53 @@ public class TransformerRegistry {
         for (Pair<String, List<IItemStackTransformationHandler>> data : candidates) {
             for (IItemStackTransformationHandler transformer : data.getValue()) {
                 if (transformer.apply(data.getKey(), tag)) return;
+            }
+        }
+    }
+
+    /**
+     * Returns the {@code name} a saved fluid stack should load as.
+     */
+    public static String renameFluid(@Nullable String name) {
+        return FLUID_RENAMES.getOrDefault(name, name);
+    }
+
+    /**
+     * Returns the name a fluid lookup should use: the new name if {@code name} was renamed, isn't registered, and its
+     * new name is.
+     *
+     * @param name       The name being looked up.
+     * @param registered The registered fluids by name.
+     */
+    public static String resolveFluidName(String name, Map<String, ?> registered) {
+        String target = FLUID_RENAMES.get(name);
+        // While the old fluid is registered, it's still a separate fluid that Forge looks up by name (Fluid.getID(),
+        // BlockFluidBase.getFluid() and the client ID sync). Redirecting its name would make two fluids share one ID.
+        if (target == null || registered.containsKey(name) || !registered.containsKey(target)) return name;
+        return target;
+    }
+
+    /**
+     * Warns about renames whose new name isn't registered.
+     *
+     * @param registered Whether a fluid is registered under a name.
+     * @throws IllegalStateException when a fluid is registered under the old name of a rename.
+     */
+    public static void checkFluidRenames(Predicate<String> registered) {
+        fluidRenamesChecked = true;
+        for (Map.Entry<String, String> rename : FLUID_RENAMES.entrySet()) {
+            String original = rename.getKey();
+            String target = rename.getValue();
+            if (registered.test(original)) {
+                throw new IllegalStateException(
+                    "Fluid " + original
+                        + " is renamed to "
+                        + target
+                        + " but is still registered. Remove the rename, or stop registering "
+                        + original);
+            }
+            if (!registered.test(target)) {
+                Postea.LOG.warn("Fluid {} is renamed to {}, which is not registered", original, target);
             }
         }
     }

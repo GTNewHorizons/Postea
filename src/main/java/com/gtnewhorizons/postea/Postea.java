@@ -2,6 +2,10 @@ package com.gtnewhorizons.postea;
 
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.world.ChunkEvent;
+import net.minecraftforge.fluids.FluidRegistry;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -72,5 +76,8 @@ public class Postea {
     @Mod.EventHandler
     public void onLoadCompleted(FMLLoadCompleteEvent event) {
         SimpleTransformationRegistry.onLoadCompleted();
+        TransformerRegistry.checkFluidRenames(
+            FluidRegistry.getRegisteredFluids()
+                .keySet()::contains);
     }
 }

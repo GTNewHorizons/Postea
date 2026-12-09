@@ -10,6 +10,8 @@
     "MixinChunk",
     "MixinEntityPlayer",
     "MixinEntityPlayerMP",
+    "MixinFluidRegistry",
+    "MixinFluidStack",
     "MixinItemStack",
     "MixinMinecraftServer",
     "MixinNBTTagList",

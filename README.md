@@ -11,9 +11,10 @@ runtime. Allowing developers to replace, migrate or modify game elements based o
 4. **Simple Replacement API**: Efficiently replace or remap large amounts of blocks and items at scale without incurring any noticeable performance impact.
 5. **Missing Mapping Replacement API**: A set of API endpoints to register actions to be taken when FML detects a missing mapping for a given ID.
 6. **Numeric ID Identification for Removed Content**: A way to identify the ID of any content that has ceased to exist.
-7. **Versioned Chunk and Player Transformers**: transform a chunk or a player's data exactly once per version of your content, however many sessions it was saved across.
-8. **Retired Id Table**: names of removed content keep resolving in every later session.
-9. **Custom World Data Transformers**: versioned transformation of a mod's own world storage, offered by the mod that owns it.
+7. **Fluid Renames**: Rename fluids, converting their saved stacks and redirecting lookups of the old name.
+8. **Versioned Chunk and Player Transformers**: transform a chunk or a player's data exactly once per version of your content, however many sessions it was saved across.
+9. **Retired Id Table**: names of removed content keep resolving in every later session.
+10. **Custom World Data Transformers**: versioned transformation of a mod's own world storage, offered by the mod that owns it.
 
 ## Examples
 
@@ -518,7 +519,35 @@ public abstract class FMLIgnoreMissingMappingExample {
 }
 ```
 
-### 9. Versioned Transformers
+### 10. Fluid Renames
+
+`FluidStackReplacementManager.addSimpleReplacement` lets you rename a fluid. Any fluid stack read from NBT under the old
+name is loaded as the new fluid, keeping its amount and tag.
+
+While nothing is registered under the old name, `FluidRegistry` lookups of the old name (`getFluid`,
+`isFluidRegistered`, `getFluidStack` and `getFluidID`) return the new fluid.
+
+> [!CAUTION]
+>
+> The old name is retired. Postea throws at load complete when a fluid is registered under the old name.
+>
+> Renames should be registered before anything looks up the old name.
+
+> [!NOTE]
+>
+> Forge logs once per world that the old fluid "is missing from this instance". This is expected.
+
+Code example:
+```java
+public abstract class FluidRenameExample {
+    public static void preInit() {
+        // load every saved "fuel" stack as "diesel", and make lookups of "fuel" return "diesel"
+        FluidStackReplacementManager.addSimpleReplacement("fuel", "diesel");
+    }
+}
+```
+
+### 11. Versioned Transformers
 
 Postea provides some API endpoints to allow mods to have versioned changes. The mod declares that it
 expects some version, and if Postea detects that a chunk or player was saved on a previous version, runs a transformer
@@ -604,7 +633,7 @@ public final class VersionedExample extends VersionedStackTransformer {
 }
 ```
 
-### 10. Retired Ids
+### 12. Retired Ids
 
 Whenever a world loads, every block or item name in its saved id map that no longer exists is recorded, with the id it
 held, in `<world>/postea/known-ids.json`. This way, retired objects can still be referenced by transformers. Names are
