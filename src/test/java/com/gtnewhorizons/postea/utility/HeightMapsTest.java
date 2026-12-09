@@ -12,6 +12,8 @@ import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
 import org.junit.jupiter.api.Test;
 
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+
 class HeightMapsTest {
 
     /// A chunk with empty sections at `sections`, opaque only at positions set through [#setOpaque], with no block
@@ -55,12 +57,17 @@ class HeightMapsTest {
         OpacityChunk chunk = new OpacityChunk(0);
         chunk.setOpaque(0, 10, 0);
         chunk.heightMap[5 << 4 | 3] = 64;
+        RelightQueue relights = new RelightQueue();
 
-        HeightMaps.regenerate(chunk);
+        HeightMaps.regenerate(chunk, relights);
 
         assertEquals(0, chunk.heightMap[5 << 4 | 3]);
         assertEquals(11, chunk.heightMap[0]);
         assertEquals(0, chunk.heightMapMinimum);
+        assertEquals(
+            new IntOpenHashSet(
+                new int[] { RelightQueue.packColumn(3, 5, 0, 64), RelightQueue.packColumn(0, 0, 0, 11) }),
+            relights.columns);
     }
 
     @Test
@@ -68,7 +75,7 @@ class HeightMapsTest {
         OpacityChunk chunk = new OpacityChunk(15);
         chunk.setOpaque(7, 255, 9);
 
-        HeightMaps.regenerate(chunk);
+        HeightMaps.regenerate(chunk, new RelightQueue());
 
         assertEquals(256, chunk.heightMap[9 << 4 | 7]);
     }

@@ -14,7 +14,7 @@ import com.gtnewhorizons.postea.compat.Compat;
 import com.gtnewhorizons.postea.compat.SubChunkAccess;
 import com.gtnewhorizons.postea.utility.NbtItemStacks;
 import com.gtnewhorizons.postea.utility.NbtLists;
-import com.gtnewhorizons.postea.utility.PendingRelights;
+import com.gtnewhorizons.postea.utility.RelightQueue;
 
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
@@ -97,7 +97,7 @@ public final class ChunkTransformContext {
         int previous = access.getBlockId(x, y & 15, z);
         if (previous != blockId) {
             blockIdsChanged = true;
-            if (PendingRelights.changesLight(previous, blockId)) lightChanges.add(PendingRelights.pack(x, y, z));
+            if (RelightQueue.changesLight(previous, blockId)) lightChanges.add(RelightQueue.pack(x, y, z));
         }
         access.setBlockId(x, y & 15, z, blockId);
         access.setMeta(x, y & 15, z, metadata);
@@ -133,7 +133,7 @@ public final class ChunkTransformContext {
         return blockIdsChanged;
     }
 
-    /// The positions of changed blocks whose light opacity or emission differs, packed by [PendingRelights#pack].
+    /// The positions of changed blocks whose light opacity or emission differs, packed by [RelightQueue#pack].
     public @Nonnull IntSet lightChanges() {
         return lightChanges;
     }

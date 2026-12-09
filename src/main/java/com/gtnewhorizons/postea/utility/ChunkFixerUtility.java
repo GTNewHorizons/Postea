@@ -21,9 +21,6 @@ import com.gtnewhorizons.postea.compat.SubChunkAccess;
 import com.gtnewhorizons.postea.mixins.interfaces.IChunkMixin;
 import com.gtnewhorizons.postea.mixins.interfaces.IMixinNBTTagList;
 
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import it.unimi.dsi.fastutil.ints.IntSet;
-
 public class ChunkFixerUtility {
 
     // This will not change between runs, unless a mod is updated or added.
@@ -70,7 +67,7 @@ public class ChunkFixerUtility {
         IChunkMixin chunkMixin = (IChunkMixin) chunk;
         NBTTagCompound stamps = VersionStamps.read(tag);
         chunkMixin.Postea$setVersionStamps(stamps == null ? null : (NBTTagCompound) stamps.copy());
-        chunkMixin.Postea$setPendingRelights(PendingRelights.read(tag));
+        RelightQueue relights = RelightQueue.read(tag);
         boolean blockIdsChanged = false;
         for (IVersionedTransformer transformer : VersionedReplacementManager.transformers()) {
             int current = transformer.currentVersion();
@@ -91,23 +88,19 @@ public class ChunkFixerUtility {
             }
             chunkMixin.Postea$setVersionedDirty(true);
             blockIdsChanged |= ctx.blockIdsChanged();
-            addRelights(chunkMixin, ctx.lightChanges());
+            relights.blocks.addAll(ctx.lightChanges());
         }
-        if (!blockIdsChanged) return;
-        // SubChunkAccess writes bypass the block counts that ExtendedBlockStorage's setters maintain and that decide
-        // whether a section is saved.
-        for (ExtendedBlockStorage section : chunk.getBlockStorageArray()) {
-            if (section != null) section.removeInvalidBlocks();
+        if (blockIdsChanged) {
+            // SubChunkAccess writes bypass the block counts that ExtendedBlockStorage's setters maintain and that
+            // decide whether a section is saved.
+            for (ExtendedBlockStorage section : chunk.getBlockStorageArray()) {
+                if (section != null) section.removeInvalidBlocks();
+            }
+            HeightMaps.regenerate(chunk, relights);
+            if (world.provider.hasNoSky) relights.columns.clear();
+            chunk.isLightPopulated = false;
         }
-        HeightMaps.regenerate(chunk);
-        chunk.isLightPopulated = false;
-    }
-
-    private static void addRelights(IChunkMixin chunkMixin, IntSet positions) {
-        if (positions.isEmpty()) return;
-        IntSet pending = chunkMixin.Postea$getPendingRelights();
-        if (pending == null) chunkMixin.Postea$setPendingRelights(new IntOpenHashSet(positions));
-        else pending.addAll(positions);
+        chunkMixin.Postea$setPendingRelights(relights.isEmpty() ? null : relights);
     }
 
     public static void onChunkLoaded(Chunk chunk) {
@@ -122,7 +115,7 @@ public class ChunkFixerUtility {
         if (chunk instanceof IChunkMixin iChunkMixin) {
             tag.setLong("POSTEA", iChunkMixin.Postea$getPosteaCode());
             VersionStamps.write(tag, iChunkMixin.Postea$getVersionStamps(), VersionedReplacementManager.transformers());
-            PendingRelights.write(tag, iChunkMixin.Postea$getPendingRelights());
+            RelightQueue.write(tag, iChunkMixin.Postea$getPendingRelights());
             iChunkMixin.Postea$setVersionedDirty(false);
         }
     }

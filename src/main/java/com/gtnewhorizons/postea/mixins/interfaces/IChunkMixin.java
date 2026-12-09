@@ -2,7 +2,7 @@ package com.gtnewhorizons.postea.mixins.interfaces;
 
 import net.minecraft.nbt.NBTTagCompound;
 
-import it.unimi.dsi.fastutil.ints.IntSet;
+import com.gtnewhorizons.postea.utility.RelightQueue;
 
 public interface IChunkMixin {
 
@@ -18,7 +18,7 @@ public interface IChunkMixin {
 
     void Postea$setVersionedDirty(boolean dirty);
 
-    IntSet Postea$getPendingRelights();
+    RelightQueue Postea$getPendingRelights();
 
-    void Postea$setPendingRelights(IntSet positions);
+    void Postea$setPendingRelights(RelightQueue relights);
 }

@@ -7,8 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 import com.gtnewhorizons.postea.mixins.interfaces.IChunkMixin;
-
-import it.unimi.dsi.fastutil.ints.IntSet;
+import com.gtnewhorizons.postea.utility.RelightQueue;
 
 @Mixin(Chunk.class)
 public class MixinChunk implements IChunkMixin {
@@ -25,10 +24,9 @@ public class MixinChunk implements IChunkMixin {
     @Unique
     private boolean postea$versionedDirty;
 
-    /// Chunk-local positions awaiting a relight, packed by [com.gtnewhorizons.postea.utility.PendingRelights#pack], or
-    /// null when there are none.
+    /// The relights the chunk owes, or null when there are none.
     @Unique
-    private IntSet postea$pendingRelights;
+    private RelightQueue postea$pendingRelights;
 
     @Unique
     public long Postea$getPosteaCode() {
@@ -61,12 +59,12 @@ public class MixinChunk implements IChunkMixin {
     }
 
     @Unique
-    public IntSet Postea$getPendingRelights() {
+    public RelightQueue Postea$getPendingRelights() {
         return postea$pendingRelights;
     }
 
     @Unique
-    public void Postea$setPendingRelights(IntSet positions) {
-        this.postea$pendingRelights = positions;
+    public void Postea$setPendingRelights(RelightQueue relights) {
+        this.postea$pendingRelights = relights;
     }
 }
