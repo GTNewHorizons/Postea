@@ -7,8 +7,13 @@ import java.util.Map;
 import java.util.Set;
 
 import net.minecraft.block.Block;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.play.server.S21PacketChunkData;
+import net.minecraft.server.management.PlayerManager;
+import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
 
 import com.gtnewhorizons.postea.mixins.interfaces.IChunkMixin;
@@ -16,13 +21,17 @@ import com.gtnewhorizons.postea.mixins.interfaces.IChunkMixin;
 import it.unimi.dsi.fastutil.ints.IntIterator;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 
 /// Relights blocks whose light opacity or emission a versioned transformer changed.
 ///
 /// Chunk transforms run before the chunk is in the world, often on a chunk I/O thread, where light updates cannot run.
 /// Each chunk keeps its changed positions until the server thread relights them, which needs every chunk within 17
 /// blocks of a position loaded. Positions still pending when the chunk saves are written under [#NBT_KEY] and retried
-/// on its next load.
+/// on its next load. Players already sent a relit chunk or one of its neighbours are sent it again, since clients do
+/// not recompute light for unchanged blocks.
 ///
 /// Every method except [#pack], [#changesLight], [#read], and [#write] runs on the server thread.
 public final class PendingRelights {
@@ -83,28 +92,58 @@ public final class PendingRelights {
     public static void tick(World world) {
         Set<Chunk> chunks = PENDING.get(world);
         if (chunks == null) return;
+        LongSet relit = new LongOpenHashSet();
         for (Iterator<Chunk> iterator = chunks.iterator(); iterator.hasNext();) {
-            if (relight(world, iterator.next())) iterator.remove();
+            if (relight(world, iterator.next(), relit)) iterator.remove();
         }
         if (chunks.isEmpty()) PENDING.remove(world);
+        if (!relit.isEmpty()) resend((WorldServer) world, relit);
     }
 
     /// Relights what it can of `chunk`'s pending positions and returns whether none remain. A position relights only
     /// once every chunk within 17 blocks of it is loaded. A chunk missing any of its eight neighbours is skipped whole.
-    private static boolean relight(World world, Chunk chunk) {
+    /// Adds the chunk and its neighbours to `relit` if anything was relit.
+    private static boolean relight(World world, Chunk chunk, LongSet relit) {
         int baseX = chunk.xPosition << 4;
         int baseZ = chunk.zPosition << 4;
         if (!world.checkChunksExist(baseX - 1, 0, baseZ - 1, baseX + 16, 255, baseZ + 16)) return false;
         IChunkMixin mixin = (IChunkMixin) chunk;
         IntSet pending = mixin.Postea$getPendingRelights();
+        int before = pending.size();
         for (IntIterator iterator = pending.iterator(); iterator.hasNext();) {
             int packed = iterator.nextInt();
             // func_147451_t returns false only when a chunk within 17 blocks of the position is not loaded.
             if (world.func_147451_t(baseX | packed & 15, packed >>> 8, baseZ | packed >> 4 & 15)) iterator.remove();
         }
+        if (pending.size() == before) return false;
+        chunk.setChunkModified();
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                relit.add(ChunkCoordIntPair.chunkXZ2Int(chunk.xPosition + x, chunk.zPosition + z));
+            }
+        }
         if (!pending.isEmpty()) return false;
         mixin.Postea$setPendingRelights(null);
-        chunk.setChunkModified();
         return true;
+    }
+
+    /// Sends the chunks in `keys` again to the players already sent them.
+    private static void resend(WorldServer world, LongSet keys) {
+        PlayerManager watchers = world.getPlayerManager();
+        for (LongIterator iterator = keys.iterator(); iterator.hasNext();) {
+            long key = iterator.nextLong();
+            int chunkX = (int) key;
+            int chunkZ = (int) (key >> 32);
+            if (!world.getChunkProvider()
+                .chunkExists(chunkX, chunkZ)) continue;
+            S21PacketChunkData packet = null;
+            for (Object entity : world.playerEntities) {
+                EntityPlayerMP player = (EntityPlayerMP) entity;
+                if (!watchers.isPlayerWatchingChunk(player, chunkX, chunkZ)) continue;
+                if (packet == null)
+                    packet = new S21PacketChunkData(world.getChunkFromChunkCoords(chunkX, chunkZ), false, 0xFFFF);
+                player.playerNetServerHandler.sendPacket(packet);
+            }
+        }
     }
 }
