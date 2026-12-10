@@ -8,10 +8,14 @@
   "mixins": [
     "MixinAnvilChunkLoader",
     "MixinChunk",
+    "MixinEntityPlayer",
+    "MixinEntityPlayerMP",
     "MixinFluidRegistry",
     "MixinFluidStack",
     "MixinItemStack",
-    "MixinNBTTagList"
+    "MixinMinecraftServer",
+    "MixinNBTTagList",
+    "MixinSaveHandler"
   ],
   "client": [],
   "server": []

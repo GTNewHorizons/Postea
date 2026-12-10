@@ -12,6 +12,7 @@ import com.gtnewhorizons.postea.utility.IDRegistry;
 import com.gtnewhorizons.postea.utility.MissingMappingHandler;
 import com.gtnewhorizons.postea.utility.SimpleTransformationRegistry;
 import com.gtnewhorizons.postea.utility.TransformerRegistry;
+import com.gtnewhorizons.postea.utility.VersionedTransformerLog;
 
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLLoadCompleteEvent;
@@ -19,6 +20,7 @@ import cpw.mods.fml.common.event.FMLMissingMappingsEvent;
 import cpw.mods.fml.common.event.FMLModIdMappingEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import cpw.mods.fml.common.event.FMLServerStoppedEvent;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
 @Mod(
@@ -48,6 +50,12 @@ public class Postea {
     @SubscribeEvent
     public void chunkLoaded(ChunkEvent.Load event) {
         ChunkFixerUtility.onChunkLoaded(event.getChunk());
+    }
+
+    @Mod.EventHandler
+    public void serverStopped(FMLServerStoppedEvent event) {
+        IDRegistry.endWorld();
+        VersionedTransformerLog.clear();
     }
 
     @Mod.EventHandler
