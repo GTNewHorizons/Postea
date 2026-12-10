@@ -519,7 +519,7 @@ public abstract class FMLIgnoreMissingMappingExample {
 }
 ```
 
-### 10. Fluid Renames
+### 9. Fluid Renames
 
 `FluidStackReplacementManager.addSimpleReplacement` lets you rename a fluid. Any fluid stack read from NBT under the old
 name is loaded as the new fluid, keeping its amount and tag.
@@ -547,7 +547,7 @@ public abstract class FluidRenameExample {
 }
 ```
 
-### 11. Versioned Transformers
+### 10. Versioned Transformers
 
 Postea provides some API endpoints to allow mods to have versioned changes. The mod declares that it
 expects some version, and if Postea detects that a chunk or player was saved on a previous version, runs a transformer
@@ -633,7 +633,7 @@ public final class VersionedExample extends VersionedStackTransformer {
 }
 ```
 
-### 12. Retired Ids
+### 11. Retired Ids
 
 Whenever a world loads, every block or item name in its saved id map that no longer exists is recorded, with the id it
 held, in `<world>/postea/known-ids.json`. This way, retired objects can still be referenced by transformers. Names are
