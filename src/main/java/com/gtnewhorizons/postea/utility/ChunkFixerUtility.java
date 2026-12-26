@@ -12,6 +12,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
+import com.gtnewhorizon.gtnhlib.api.blockstate.PaletteQueries;
 import com.gtnewhorizons.postea.api.ChunkTransformContext;
 import com.gtnewhorizons.postea.api.IVersionedTransformer;
 import com.gtnewhorizons.postea.api.TriFunction;
@@ -115,6 +116,7 @@ public class ChunkFixerUtility {
     }
 
     public static void transformNormalBlocksInSubChunk(Chunk chunk, ExtendedBlockStorage ebs, World world) {
+        if (!PaletteQueries.mayContainBlockId(ebs, TransformerRegistry::hasBlockReplacement)) return;
 
         int chunkXPos = chunk.xPosition * 16;
         int chunkZPos = chunk.zPosition * 16;

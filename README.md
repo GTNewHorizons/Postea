@@ -576,6 +576,9 @@ for those mods to allow that data to be transformed by an `IVersionedTransformer
 A transformer that rewrites item stacks extends `VersionedStackTransformer`, which applies one stack rewrite to chunks,
 players and custom data alike. A transformer that also rewrites blocks overrides `transformChunk` and calls `super`.
 
+Pass a block ID filter to `forEachBlock` where you can. With Palettized installed, Postea skips sections that have no
+matching block.
+
 Code example:
 ```java
 public final class VersionedExample extends VersionedStackTransformer {
@@ -599,9 +602,7 @@ public final class VersionedExample extends VersionedStackTransformer {
     public void transformChunk(@Nonnull ChunkTransformContext ctx) {
         if (shiftsGems(ctx.storedVersion())) {
             int gemBlockId = Block.getIdFromBlock(ExampleMod.gemBlock);
-            ctx.forEachBlock((x, y, z, id, meta) -> {
-                if (id == gemBlockId) ctx.setBlock(x, y, z, id, meta + 1);
-            });
+            ctx.forEachBlock(id -> id == gemBlockId, (x, y, z, id, meta) -> ctx.setBlock(x, y, z, id, meta + 1));
         }
         super.transformChunk(ctx);
     }
