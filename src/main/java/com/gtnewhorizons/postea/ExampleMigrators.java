@@ -379,7 +379,7 @@ abstract class ExampleMigrators {
         public void transformChunk(@Nonnull ChunkTransformContext ctx) {
             if (shiftsGems(ctx.storedVersion())) {
                 int gemBlockId = Block.getIdFromBlock(Blocks.wool);
-                ctx.forEachBlock((x, y, z, id, meta) -> { if (id == gemBlockId) ctx.setBlock(x, y, z, id, meta + 1); });
+                ctx.forEachBlock(id -> id == gemBlockId, (x, y, z, id, meta) -> ctx.setBlock(x, y, z, id, meta + 1));
             }
             super.transformChunk(ctx);
         }

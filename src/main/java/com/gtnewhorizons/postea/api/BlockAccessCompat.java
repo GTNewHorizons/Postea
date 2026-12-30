@@ -29,9 +29,9 @@ public abstract class BlockAccessCompat {
     public static int getBlockIDAtTE(NBTTagCompound tag, Chunk chunk) {
         // fetch the block accessor
         ExtendedBlockStorage[] ebsArray = chunk.getBlockStorageArray();
-        // abort if y is oob
+        // abort if y is oob or the section is missing
         int y = tag.getInteger("y");
-        if (y >> 4 >= ebsArray.length) return 0;
+        if (y >> 4 >= ebsArray.length || ebsArray[y >> 4] == null) return 0;
         SubChunkAccess access = Compat.getSubChunkAccess(ebsArray[y >> 4]);
 
         // identify the block
@@ -55,9 +55,9 @@ public abstract class BlockAccessCompat {
     public static int getBlockMetaAtTE(NBTTagCompound tag, Chunk chunk) {
         // fetch the block accessor
         ExtendedBlockStorage[] ebsArray = chunk.getBlockStorageArray();
-        // abort if y is oob
+        // abort if y is oob or the section is missing
         int y = tag.getInteger("y");
-        if (y >> 4 >= ebsArray.length) return 0;
+        if (y >> 4 >= ebsArray.length || ebsArray[y >> 4] == null) return 0;
         SubChunkAccess access = Compat.getSubChunkAccess(ebsArray[y >> 4]);
 
         // identify the block
@@ -81,9 +81,9 @@ public abstract class BlockAccessCompat {
     public static int[] getBlockIDAndMetaAtTE(NBTTagCompound tag, Chunk chunk) {
         // fetch the block accessor
         ExtendedBlockStorage[] ebsArray = chunk.getBlockStorageArray();
-        // abort if y is oob
+        // abort if y is oob or the section is missing
         int y = tag.getInteger("y");
-        if (y >> 4 >= ebsArray.length) return new int[] { 0, 0 };
+        if (y >> 4 >= ebsArray.length || ebsArray[y >> 4] == null) return new int[] { 0, 0 };
         SubChunkAccess access = Compat.getSubChunkAccess(ebsArray[y >> 4]);
 
         // identify the block

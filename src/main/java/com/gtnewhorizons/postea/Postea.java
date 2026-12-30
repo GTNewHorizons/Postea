@@ -28,7 +28,7 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
     version = Tags.VERSION,
     name = Postea.MODNAME,
     acceptedMinecraftVersions = "[1.7.10]",
-    dependencies = " required-after:gtnhlib@[0.6.21,);")
+    dependencies = " required-after:gtnhlib@[0.12.28,);")
 @SuppressWarnings("unused")
 public class Postea {
 
