@@ -1,6 +1,7 @@
 package com.gtnewhorizons.postea.api;
 
 import java.util.function.Consumer;
+import java.util.function.IntPredicate;
 
 import javax.annotation.Nonnull;
 
@@ -10,6 +11,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
+import com.gtnewhorizon.gtnhlib.api.blockstate.PaletteQueries;
 import com.gtnewhorizons.postea.compat.Compat;
 import com.gtnewhorizons.postea.compat.SubChunkAccess;
 import com.gtnewhorizons.postea.utility.NbtItemStacks;
@@ -94,16 +96,22 @@ public final class ChunkTransformContext {
 
     /// Visits every non-air block of every present section.
     public void forEachBlock(@Nonnull BlockVisitor visitor) {
+        forEachBlock(id -> true, visitor);
+    }
+
+    public void forEachBlock(@Nonnull IntPredicate blockIds, @Nonnull BlockVisitor visitor) {
         ExtendedBlockStorage[] storage = chunk.getBlockStorageArray();
         for (int index = 0; index < storage.length; index++) {
-            if (storage[index] == null) continue;
+            if (storage[index] == null || !PaletteQueries.mayContainBlockId(storage[index], blockIds)) continue;
             SubChunkAccess access = section(index, false);
             int base = index << 4;
             for (int y = 0; y < 16; y++) {
                 for (int z = 0; z < 16; z++) {
                     for (int x = 0; x < 16; x++) {
                         int id = access.getBlockId(x, y, z);
-                        if (id != 0) visitor.visit(x, base + y, z, id, access.getMeta(x, y, z));
+                        if (id != 0 && blockIds.test(id)) {
+                            visitor.visit(x, base + y, z, id, access.getMeta(x, y, z));
+                        }
                     }
                 }
             }

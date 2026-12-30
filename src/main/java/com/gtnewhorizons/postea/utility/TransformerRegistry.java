@@ -144,6 +144,10 @@ public class TransformerRegistry {
     }
 
     // region transformation handlers
+    public static boolean hasBlockReplacement(int blockId) {
+        return RUNTIME_BLOCK_REPLACEMENT_MAP.containsKey(blockId);
+    }
+
     public static @Nullable BlockConversionInfo getBlockReplacement(int blockId, int metadata, World world, int x,
         int y, int z) {
         List<Pair<String, List<IBlockTransformationHandler>>> candidates = RUNTIME_BLOCK_REPLACEMENT_MAP.get(blockId);
